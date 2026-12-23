@@ -1,9 +1,13 @@
-import { parseEdits, prompt } from './parser.js';
+import { parseEdits, prompt, previousPrompt, excerpts } from './parser.js';
 
 const key = 'aiBackspace';
 const context = () => globalThis.SillyTavern.getContext();
 const ctx = context();
 const settings = ctx.extensionSettings[key] ??= { enabled: true, inject: true, depth: 1, auto: false, prompt };
+if (settings.prompt === previousPrompt) {
+    settings.prompt = prompt;
+    ctx.saveSettingsDebounced();
+}
 const panel = document.createElement('div');
 panel.className = 'aibs inline-drawer';
 panel.innerHTML = `
@@ -79,19 +83,20 @@ async function popup(box, confirm, cancel = '취소') {
     return result === c.POPUP_RESULT.AFFIRMATIVE;
 }
 
-function preview(box, text, { edits, result }) {
-    if (!edits.length) return add(box, 'p', '교정할 표시가 없습니다.');
-    add(box, 'b', '삭제할 부분 · ' + edits.length + '곳');
-    const line = add(box, 'div', '', 'aibs-text');
-    let pos = 0;
-    for (const edit of edits) {
-        line.append(text.slice(pos, edit.start));
-        add(line, 'del', text.slice(edit.start, edit.end));
-        pos = edit.end;
+function preview(box, changes) {
+    if (!changes.edits.length) return add(box, 'p', '교정할 표시가 없습니다.');
+    add(box, 'small', '삭제할 부분 · ' + changes.edits.length + '곳');
+    for (const { parts, tail, after } of excerpts(changes)) {
+        const card = add(box, 'div', '', 'aibs-card');
+        const line = add(card, 'div', '', 'aibs-text');
+        for (const { text, removed } of parts) {
+            line.append(text);
+            add(line, 'del', removed);
+        }
+        line.append(tail);
+        add(card, 'small', '교정 후');
+        add(card, 'div', after, 'aibs-text aibs-result');
     }
-    line.append(text.slice(pos));
-    add(box, 'b', '교정 후');
-    add(box, 'div', result, 'aibs-text aibs-result');
 }
 
 function write(id, message, text, history) {
@@ -125,7 +130,7 @@ async function processReply(id, type, manual = false) {
     }
     if (manual || !settings.auto) {
         const box = view('⌫ 표시된 부분을 지울까요?');
-        preview(box, before, changes);
+        preview(box, changes);
         if (!await popup(box, '삭제 적용', '원문 유지')) return;
     }
     if (context().chat[id] !== message || message.mes !== before || message.swipe_id !== swipe) return;
@@ -150,9 +155,8 @@ function history() {
             add(card, 'small', '#' + id + ' · ' + message.name + ' · ' + new Date(record.time).toLocaleString());
             add(card, 'div', record.removed.join('  /  '), 'aibs-text');
             const details = add(card, 'details');
-            add(details, 'summary', '원문과 교정 결과 보기');
-            add(details, 'div', record.before, 'aibs-text');
-            add(details, 'div', record.after, 'aibs-text aibs-result');
+            add(details, 'summary', '교정한 문장 보기');
+            preview(details, parseEdits(record.before));
             const restore = add(card, 'button', '원문 복원', 'menu_button');
             const swipe = message.swipe_id;
             restore.disabled = records.at(-1) !== record || message.mes !== record.after;
@@ -189,7 +193,7 @@ action('test').onclick = () => {
     const output = add(box, 'div');
     input.oninput = () => {
         output.replaceChildren();
-        preview(output, input.value, parseEdits(input.value));
+        preview(output, parseEdits(input.value));
     };
     input.oninput();
     return popup(box);

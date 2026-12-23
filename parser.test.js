@@ -1,6 +1,29 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseEdits } from './parser.js';
+import { parseEdits, excerpts, prompt } from './parser.js';
+
+test('only the marked dialogue appears, without commands or other paragraphs', () => {
+    const text = '</autopic>\n\n"Stuff Quidditch—no, wait⟦—no, wait⟧, well, obviously." Next sentence.';
+    const [item, other] = excerpts(parseEdits(text));
+    assert.equal(other, undefined);
+    assert.equal(item.after, '"Stuff Quidditch, well, obviously."');
+    assert.deepEqual(item.parts, [{ text: '"Stuff Quidditch', removed: '—no, wait' }]);
+    assert.equal(item.tail, ', well, obviously."');
+    assert.doesNotMatch(prompt, /no, wait|I mean/i);
+    assert.equal(parseEdits('—no, wait, well.').edits.length, 0);
+});
+
+test('group edits by sentence and ignore copied punctuation', () => {
+    const text = '앞 문장. 그는 왼쪽으로 돌았다.⟦왼쪽으로 돌았다.⟧오른쪽으로 갔다. 다음 문장.\nA⌫B and C⌫D! 끝.';
+    const items = excerpts(parseEdits(text));
+    assert.deepEqual(items.map(i => i.after), ['그는 오른쪽으로 갔다.', 'B and D!']);
+    assert.equal(items[1].parts.length, 2);
+});
+
+test('long run-on text is clipped around the edit', () => {
+    const [item] = excerpts(parseEdits('가'.repeat(400) + ' 손목⌫허리 ' + '나'.repeat(400)));
+    assert.match(item.after, /^….{1,90}허리.{1,115}…$/u);
+});
 
 for (const [input, expected] of [
     ['Wite⌫white', 'white'],
