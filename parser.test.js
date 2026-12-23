@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseEdits, excerpts, prompt } from './parser.js';
+import { parseEdits, excerpts, prompt, upgradePrompt } from './parser.js';
+
+test('custom prompts and current defaults survive reload', () => {
+    for (const value of ['', 'Custom instructions', prompt]) assert.equal(upgradePrompt(value), value);
+});
+
+test('an anachronistic phrase can be replaced inside dialogue', () => {
+    const text = '"Mother stood outside with an Extendable Ear⟦an Extendable Ear⟧her ear pressed to the keyhole!"';
+    assert.equal(parseEdits(text).result, '"Mother stood outside with her ear pressed to the keyhole!"');
+});
 
 test('only the marked dialogue appears, without commands or other paragraphs', () => {
     const text = '</autopic>\n\n"Stuff Quidditch—no, wait⟦—no, wait⟧, well, obviously." Next sentence.';

@@ -1,11 +1,16 @@
 const oldIntro = 'If you notice a mistake in your own reply while writing, silently correct it instead of narrating a correction like "no, wait" or "I mean". Only use these markers for genuine accidental mistakes, never for intentional dialogue, hesitation or stuttering.';
-const intro = 'Write the final wording directly. Only if you have already written a genuine typo or unintended wording error, use a marker to replace it silently. Preserve intentional dialogue, including hesitation, stuttering, interruptions and characters changing their minds. If unsure, leave the text alone.';
+const intro101 = 'Write the final wording directly. Only if you have already written a genuine typo or unintended wording error, use a marker to replace it silently. Preserve intentional dialogue, including hesitation, stuttering, interruptions and characters changing their minds. If unsure, leave the text alone.';
+const intro = `Write the intended wording directly. If you catch your own typo, wording error, anachronism, or contradiction of the established setting, timeline, character knowledge or scene continuity after writing it, immediately replace the erroneous span using the markers below. This applies inside dialogue as well as narration. Follow the current roleplay's established facts, including deliberate departures from canon.
+Never disguise your writing mistake as a character's slip, joke, hesitation, excuse or change of mind. Replace the mistaken detail itself before writing any in-character recovery. Preserve a character's own stutter, lie, misunderstanding or self-correction when it makes sense for their motives or knowledge independently of your writing error.`;
 export const prompt = `${intro}
 For one word (letters or digits), append ⌫ immediately after the mistaken word and write the replacement immediately after it, e.g. Wite⌫white or 손목⌫허리.
 For a phrase or punctuation, append ⟦an exact copy of the mistake⟧ and then its replacement, e.g. He opened the door⟦opened the door⟧closed the window. or 그는 왼쪽으로 돌았다.⟦왼쪽으로 돌았다.⟧오른쪽으로 돌았다.
 Copy the immediately preceding text exactly, including spacing, case and punctuation, on one line (max 100 characters). No spaces around markers. Never nest or chain corrections. Never manufacture mistakes, explain edits or demonstrate the markers. Otherwise write normally.`;
 
-export const previousPrompt = oldIntro + prompt.slice(intro.length);
+const previousDefaults = [oldIntro, intro101].map(value => value + prompt.slice(intro.length));
+export function upgradePrompt(value) {
+    return previousDefaults.includes(value) ? prompt : value;
+}
 
 // Match against the original text, so one deletion cannot enable another.
 export function parseEdits(text) {

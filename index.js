@@ -1,11 +1,12 @@
-import { parseEdits, prompt, previousPrompt, excerpts } from './parser.js';
+import { parseEdits, prompt, upgradePrompt, excerpts } from './parser.js';
 
 const key = 'aiBackspace';
 const context = () => globalThis.SillyTavern.getContext();
 const ctx = context();
 const settings = ctx.extensionSettings[key] ??= { enabled: true, inject: true, depth: 1, auto: false, prompt };
-if (settings.prompt === previousPrompt) {
-    settings.prompt = prompt;
+const updatedPrompt = upgradePrompt(settings.prompt);
+if (settings.prompt !== updatedPrompt) {
+    settings.prompt = updatedPrompt;
     ctx.saveSettingsDebounced();
 }
 const panel = document.createElement('div');
