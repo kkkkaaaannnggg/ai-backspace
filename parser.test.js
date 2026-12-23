@@ -2,6 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseEdits, excerpts, prompt, upgradePrompt } from './parser.js';
 
+test('multi-word item names require an exact full-span copy', () => {
+    assert.equal(parseEdits('free Chocolate Frogs⟦Chocolate Frogs⟧Chocoballs').result, 'free Chocoballs');
+    assert.equal(parseEdits('free Chocolate Frogs⌫Chocoballs').result, 'free Chocolate Chocoballs');
+    assert.equal(parseEdits('free Chocolate Frogs⌫Bars').result, 'free Chocolate Bars');
+});
+
+test('the multi-word prompt examples delete the full name', () => {
+    for (const [input, output] of [['Red Fox⟦Red Fox⟧Sparrow', 'Sparrow'], ['초록 사과⟦초록 사과⟧배', '배']]) {
+        assert.ok(prompt.includes(input));
+        assert.equal(parseEdits(input).result, output);
+    }
+});
+
 test('custom prompts and current defaults survive reload', () => {
     for (const value of ['', 'Custom instructions', prompt]) assert.equal(upgradePrompt(value), value);
 });

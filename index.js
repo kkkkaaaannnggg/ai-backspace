@@ -134,7 +134,12 @@ async function processReply(id, type, manual = false) {
         preview(box, changes);
         if (!await popup(box, '삭제 적용', '원문 유지')) return;
     }
-    if (context().chat[id] !== message || message.mes !== before || message.swipe_id !== swipe) return;
+    if (context().chat[id] !== message || message.mes !== before || message.swipe_id !== swipe) {
+        const notice = view('답변이 바뀌어 교정을 적용하지 않았어요.');
+        add(notice, 'p', '현재 답변을 확인한 뒤 ‘최근 답변 다시 확인’을 눌러 주세요.');
+        await popup(notice);
+        return;
+    }
     const previous = type === 'swipe' ? [] : message.extra?.[key] ?? [];
     const record = { before, after: changes.result, removed: changes.edits.map(e => e.removed), time: Date.now() };
     write(id, message, changes.result, [...previous, record].slice(-10));
