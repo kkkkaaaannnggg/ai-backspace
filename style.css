@@ -1,0 +1,13 @@
+.aibs { text-align: left; overflow-wrap: anywhere; }
+.aibs .aibs-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0; }
+.aibs .aibs-row > select { flex:1; min-width:130px; width:auto; }
+.aibs input[type=number] { width:72px; }
+.aibs .menu_button { width:auto; margin:0; }
+.aibs textarea { resize:vertical; min-height:6em; }
+.aibs small { opacity:.8; }
+.aibs summary { cursor:pointer; padding:6px 0; }
+.aibs .aibs-card { border:1px solid var(--SmartThemeBorderColor); border-radius:9px; padding:12px; margin:10px 0; }
+.aibs .aibs-text { white-space:pre-wrap; max-height:32vh; overflow:auto; line-height:1.55; margin:6px 0; user-select:text; }
+.aibs del { color:inherit; background:rgba(240,96,85,.24); border-radius:3px; }
+.aibs .aibs-result { border-left:3px solid #4ab599; padding-left:10px; }
+.aibs button:disabled { opacity:.5; cursor:default; }

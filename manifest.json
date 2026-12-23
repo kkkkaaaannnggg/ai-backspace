@@ -1,0 +1,11 @@
+{
+    "display_name": "AI Backspace · AI 백스페이스",
+    "loading_order": 100,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "Local",
+    "version": "1.0.0",
+    "auto_update": false
+}
