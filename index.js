@@ -1,4 +1,4 @@
-import { parseEdits, prompt, upgradePrompt, excerpts } from './parser.js';
+import { parseEdits, prompt, upgradePrompt, excerpts, needsReview, rebaseEdits } from './parser.js';
 
 const key = 'aiBackspace';
 const context = () => globalThis.SillyTavern.getContext();
@@ -129,21 +129,30 @@ async function processReply(id, type, manual = false) {
         if (manual) await popup(view('교정할 표시가 없습니다.'));
         return;
     }
-    if (manual || !settings.auto) {
+    const longSpan = needsReview(changes);
+    if (manual || !settings.auto || longSpan) {
         const box = view('⌫ 표시된 부분을 지울까요?');
+        if (longSpan) add(box, 'p', '100자를 넘는 삭제 요청이 있어 적용 전에 확인해 주세요.');
         preview(box, changes);
         if (!await popup(box, '삭제 적용', '원문 유지')) return;
     }
-    if (context().chat[id] !== message || message.mes !== before || message.swipe_id !== swipe) {
+    const latest = message.mes;
+    const sameReply = context().chat[id] === message && eligible(message) && message.swipe_id === swipe;
+    const applied = sameReply ? rebaseEdits(before, changes, latest) : null;
+    if (!applied?.edits.length) {
         const notice = view('답변이 바뀌어 교정을 적용하지 않았어요.');
         add(notice, 'p', '현재 답변을 확인한 뒤 ‘최근 답변 다시 확인’을 눌러 주세요.');
         await popup(notice);
         return;
     }
     const previous = type === 'swipe' ? [] : message.extra?.[key] ?? [];
-    const record = { before, after: changes.result, removed: changes.edits.map(e => e.removed), time: Date.now() };
-    write(id, message, changes.result, [...previous, record].slice(-10));
+    const record = { before: latest, after: applied.result, removed: applied.edits.map(e => e.removed),
+        starts: applied.edits.map(e => e.start), time: Date.now() };
+    write(id, message, applied.result, [...previous, record].slice(-10));
     if (manual) await context().saveChat();
+    if (applied.edits.length < changes.edits.length) {
+        await popup(view('변경되거나 중복된 부분은 건너뛰고 일치하는 부분만 교정했어요.'));
+    }
 }
 
 function history() {
@@ -162,7 +171,9 @@ function history() {
             add(card, 'div', record.removed.join('  /  '), 'aibs-text');
             const details = add(card, 'details');
             add(details, 'summary', '교정한 문장 보기');
-            preview(details, parseEdits(record.before));
+            const changes = parseEdits(record.before);
+            if (record.starts) changes.edits = changes.edits.filter(e => record.starts.includes(e.start));
+            preview(details, { edits: changes.edits, result: record.after });
             const restore = add(card, 'button', '원문 복원', 'menu_button');
             const swipe = message.swipe_id;
             restore.disabled = records.at(-1) !== record || message.mes !== record.after;
